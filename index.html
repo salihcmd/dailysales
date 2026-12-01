@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Sales & Credit Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f4f6f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Subtle custom focus ring */
+        .input-rich {
+            transition: all 0.15s ease;
+        }
+        .input-rich:focus {
+            background-color: #ffffff;
+            border-color: #0f172a;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+        }
+
+        /* DEDICATED A4 PRINT STYLES */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm 14mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            table.print-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 12px;
+            }
+            table.print-table th,
+            table.print-table td {
+                border: 1px solid #1e293b !important;
+                padding: 7px 10px !important;
+                font-size: 10.5pt;
+            }
+            table.print-table th {
+                background-color: #f1f5f9 !important;
+                font-weight: 700 !important;
+                text-transform: uppercase;
+                font-size: 9pt;
+                letter-spacing: 0.04em;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16 selection:bg-slate-900 selection:text-white">
+
+    <!-- TOP EXECUTIVE HEADER -->
+    <header class="no-print bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-none">
+                            Daily Ledger
+                        </h1>
+                        <p class="text-[11px] font-medium text-slate-500 mt-0.5">Sales & Credit Tracker</p>
+                    </div>
+                </div>
+
+                <!-- Date Stepper + Action Buttons -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <!-- Date Navigation Group -->
+                    <div class="flex items-center bg-slate-100/90 border border-slate-200/90 rounded-xl p-0.5">
+                        <button onclick="shiftDate(-1)" title="Previous Day"
+                            class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <input type="date" id="activeDate"
+                            class="bg-transparent px-2 py-1 text-xs sm:text-sm font-bold tabular-nums text-slate-900 focus:outline-none cursor-pointer">
+                        <button onclick="shiftDate(1)" title="Next Day"
+                            class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                        <button id="btnToday" onclick="goToToday()"
+                            class="hidden ml-0.5 mr-1 px-2 py-1 bg-slate-900 text-white text-[11px] font-bold rounded-lg transition">
+                            Today
+                        </button>
+                    </div>
+
+                    <!-- Copy Summary -->
+                    <button onclick="copySummary()" title="Copy WhatsApp Summary"
+                        class="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition">
+                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span class="hidden sm:inline">Copy Summary</span>
+                    </button>
+
+                    <!-- Print Report -->
+                    <button onclick="handleHeaderPrint()" title="Print A4 Report"
+                        class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span>Print Report</span>
+                    </button>
+
+                    <!-- Options Menu Button -->
+                    <button onclick="openSettingsModal()" title="Backup & Data Options"
+                        class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 bg-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CLEAN PILL TAB SWITCHER -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                <button id="tab-daily" onclick="switchTab('daily')"
+                    class="flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white shadow-2xs">
+                    Daily Report
+                </button>
+                <button id="tab-reminders" onclick="switchTab('reminders')"
+                    class="flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200/70 flex items-center justify-center gap-2">
+                    <span>Credit Reminders</span>
+                    <span id="unaskedBadge" class="tabular-nums bg-rose-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBox" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-200 opacity-0 translate-y-2">
+        <div id="toastText" class="bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700/60"></div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="no-print max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+        <!-- ================================================= -->
+        <!-- VIEW 1: DAILY REPORT                              -->
+        <!-- ================================================= -->
+        <div id="view-daily" class="space-y-5">
+
+            <!-- 3 CRISP KPI SUMMARY CARDS -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_rgba(15,23,42,0.03)]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Total Sales</span>
+                        <span class="w-2 h-2 rounded-full bg-slate-900"></span>
+                    </div>
+                    <div id="sumTotal" class="text-xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1.5 tracking-tight">0</div>
+                </div>
+
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-emerald-200/70 shadow-[0_2px_8px_rgba(16,185,129,0.04)]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-600/90">Paid / Collected</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    </div>
+                    <div id="sumPaid" class="text-xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums mt-1.5 tracking-tight">0</div>
+                </div>
+
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-amber-200/80 shadow-[0_2px_8px_rgba(245,158,11,0.04)]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-amber-600/90">Pending Credit</span>
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    </div>
+                    <div id="sumCredit" class="text-xl sm:text-3xl font-extrabold text-amber-600 tabular-nums mt-1.5 tracking-tight">0</div>
+                </div>
+            </div>
+
+            <!-- STREAMLINED SINGLE-ROW QUICK ENTRY BAR -->
+            <form id="entryForm" onsubmit="handleAddEntry(event)"
+                class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)] space-y-3">
+                <div class="grid grid-cols-12 gap-2.5 items-end">
+                    <!-- Ref / Ticket No -->
+                    <div class="col-span-5 sm:col-span-2">
+                        <label for="inputRef" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Ref No.</label>
+                        <input type="text" id="inputRef" required placeholder="009" autocomplete="off"
+                            class="input-rich w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-base font-bold tabular-nums text-slate-900 outline-none">
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="col-span-7 sm:col-span-3">
+                        <label for="inputAmount" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Amount</label>
+                        <input type="number" id="inputAmount" required min="0.01" step="any" placeholder="2760"
+                            class="input-rich w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-base font-bold tabular-nums text-slate-900 outline-none">
+                    </div>
+
+                    <!-- Paid vs Credit Pill Toggle -->
+                    <div class="col-span-12 sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+                        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                            <button type="button" id="btnPaid" onclick="setEntryType('paid')"
+                                class="py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-2xs transition">
+                                Paid
+                            </button>
+                            <button type="button" id="btnCredit" onclick="setEntryType('credit')"
+                                class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                                Credit
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Party / Company / Note + Add Button -->
+                    <div class="col-span-12 sm:col-span-4 flex gap-2">
+                        <div class="flex-1">
+                            <label for="inputParty" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Party / Note</label>
+                            <input type="text" id="inputParty" list="partyDatalist" placeholder="LAL, Tabby, Note..." autocomplete="off"
+                                class="input-rich w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 outline-none">
+                            <datalist id="partyDatalist"></datalist>
+                        </div>
+                        <button type="submit"
+                            class="self-end px-4 py-2.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow-xs shrink-0 transition">
+                            + Add
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Party Chips -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                    <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-1">Quick:</span>
+                    <div id="quickChips" class="flex items-center gap-1.5"></div>
+                </div>
+            </form>
+
+            <!-- LEDGER TABLE CARD -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+                <!-- Filter & Search Toolbar -->
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+                    <!-- Filter Pills -->
+                    <div class="flex items-center gap-1 bg-slate-200/60 p-1 rounded-xl">
+                        <button onclick="setDailyFilter('all')" id="dfilter-all"
+                            class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition">
+                            All <span id="count-all" class="tabular-nums text-slate-400 ml-0.5">0</span>
+                        </button>
+                        <button onclick="setDailyFilter('paid')" id="dfilter-paid"
+                            class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            Paid <span id="count-paid" class="tabular-nums text-slate-400 ml-0.5">0</span>
+                        </button>
+                        <button onclick="setDailyFilter('credit')" id="dfilter-credit"
+                            class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            Credit <span id="count-credit" class="tabular-nums text-slate-400 ml-0.5">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Search Box -->
+                    <div class="relative flex-1 sm:flex-initial sm:w-56">
+                        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                        </svg>
+                        <input type="text" id="dailySearch" oninput="renderDailyView()" placeholder="Search Ref or Party..."
+                            class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900">
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/40">
+                                <th class="py-3 px-4 w-12">#</th>
+                                <th class="py-3 px-3">Ref No.</th>
+                                <th class="py-3 px-3">Party / Note</th>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 px-3 text-right">Amount</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyDailyMsg" class="hidden py-14 px-4 text-center">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700">No entries recorded for this date</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Use the quick entry bar above to log tickets or sales.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- VIEW 2: CREDIT REMINDERS (FOLLOW-UP TRACKER)      -->
+        <!-- ================================================= -->
+        <div id="view-reminders" class="hidden space-y-5">
+
+            <!-- Pending Credit Banner KPI -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Outstanding Credit</span>
+                    <div class="flex items-baseline gap-2.5 mt-1">
+                        <span id="totalPendingCredit" class="text-2xl sm:text-3xl font-extrabold text-rose-600 tabular-nums tracking-tight">0</span>
+                        <span id="pendingCountText" class="text-xs font-semibold text-slate-500">0 open tickets</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <select id="reminderSort" onchange="renderReminders()"
+                        class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-slate-900">
+                        <option value="oldest">Sort: Oldest First</option>
+                        <option value="newest">Sort: Newest First</option>
+                        <option value="party">Sort: Party Name (A–Z)</option>
+                        <option value="amount">Sort: Highest Amount</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Follow-up Filter Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setReminderFilter('all')" id="rfilter-all"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">
+                        All Pending
+                    </button>
+                    <button onclick="setReminderFilter('unasked')" id="rfilter-unasked"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-rose-600 hover:bg-rose-50/50 transition">
+                        Not Asked Today
+                    </button>
+                    <button onclick="setReminderFilter('asked')" id="rfilter-asked"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50/50 transition">
+                        Asked Today ✓
+                    </button>
+                </div>
+
+                <input type="text" id="reminderSearch" oninput="renderReminders()" placeholder="Filter by Party or Ref..."
+                    class="w-full sm:w-52 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900">
+            </div>
+
+            <!-- Credit Follow-up Cards -->
+            <div id="reminderList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+            <!-- Empty Reminders State -->
+            <div id="emptyReminderMsg" class="hidden bg-white rounded-2xl border border-slate-200/90 py-14 px-4 text-center">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2.5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <p class="text-sm font-bold text-slate-800">All clear! No pending credits match this filter.</p>
+                <p class="text-xs text-slate-400 mt-0.5">Any credit entries added in Daily Report will appear here automatically.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================= -->
+    <!-- DEDICATED A4 PRINT LAYOUT (VISIBLE ONLY ON PRINT) -->
+    <!-- ================================================= -->
+    <div id="printSection" class="hidden print-only"></div>
+
+    <!-- EDIT ENTRY MODAL -->
+    <div id="editModal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900">Edit Entry</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Ref No.</label>
+                        <input type="text" id="editRef" class="input-rich w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold tabular-nums text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Amount</label>
+                        <input type="number" id="editAmount" step="any" class="input-rich w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold tabular-nums text-sm outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Status</label>
+                    <select id="editType" class="input-rich w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none">
+                        <option value="paid">Paid</option>
+                        <option value="credit">Credit</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Party / Note</label>
+                    <input type="text" id="editParty" list="partyDatalist" class="input-rich w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">Cancel</button>
+                <button onclick="saveEditedEntry()" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTLE CREDIT MODAL -->
+    <div id="settleModal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900">Record Payment</h3>
+                <button onclick="closeSettleModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+            </div>
+            <div id="settleInfo" class="text-xs font-medium text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200/80"></div>
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Amount Received</label>
+                <input type="number" id="settleAmount" step="any" class="input-rich w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-lg font-extrabold tabular-nums text-slate-900 outline-none">
+                <p class="text-[11px] text-slate-400 mt-1.5">Enter full amount to close credit, or a partial amount to keep the balance open.</p>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeSettleModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">Cancel</button>
+                <button onclick="confirmSettle()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition">Confirm Paid</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OPTIONS / BACKUP MODAL -->
+    <div id="settingsModal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <h3 class="font-bold text-base text-slate-900">Data & Backup</h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 p-1 font-bold">✕</button>
+            </div>
+            <button onclick="downloadBackup()" class="w-full py-2.5 px-3.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold rounded-xl text-left flex items-center justify-between transition">
+                <span>Export JSON Backup</span>
+                <span class="text-slate-400">↓</span>
+            </button>
+            <label class="w-full py-2.5 px-3.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold rounded-xl cursor-pointer flex items-center justify-between transition">
+                <span>Restore from Backup File</span>
+                <span class="text-slate-400">↑</span>
+                <input type="file" accept=".json" onchange="restoreBackup(event)" class="hidden">
+            </label>
+            <div class="pt-1 border-t border-slate-100">
+                <button id="btnClearConfirm" onclick="handleClearDataClick()"
+                    class="w-full py-2.5 px-3.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl text-left transition">
+                    Clear All / Sample Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'daily_sales_credit_ledger_en_v1';
+        let entries = [];
+        let activeTab = 'daily';
+        let currentType = 'paid';
+        let dailyFilter = 'all';
+        let reminderFilter = 'all';
+        let editingId = null;
+        let settlingId = null;
+        let clearConfirmStep = false;
+
+        // --- DATE HELPERS ---
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}-${m}-${y}`;
+        }
+
+        function daysBetween(startStr, endStr) {
+            const d1 = new Date(startStr + 'T00:00:00');
+            const d2 = new Date(endStr + 'T00:00:00');
+            return Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+        }
+
+        function formatNum(n) {
+            return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        // --- INITIAL SAMPLE DATA (MATCHING NOTEBOOK STYLE) ---
+        function getSampleData() {
+            const today = getTodayStr();
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = new Date(yesterdayDate - yesterdayDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+            return [
+                { id: 's1', date: today, ref: '009', amount: 2760, type: 'paid', party: '', paidAmount: 2760, askedDates: [] },
+                { id: 's2', date: today, ref: '010', amount: 2500, type: 'paid', party: '', paidAmount: 2500, askedDates: [] },
+                { id: 's3', date: today, ref: '388', amount: 3560, type: 'credit', party: 'LAL', paidAmount: 0, askedDates: [] },
+                { id: 's4', date: today, ref: '388', amount: 3900, type: 'credit', party: 'Sajib Cr.', paidAmount: 0, askedDates: [] },
+                { id: 's5', date: today, ref: 'C49', amount: 1080, type: 'paid', party: 'Tabby', paidAmount: 1080, askedDates: [] },
+                { id: 's6', date: yesterday, ref: '409', amount: 1490, type: 'credit', party: 'Rahima', paidAmount: 0, askedDates: [] }
+            ];
+        }
+
+        // --- BOOTSTRAP ---
+        window.onload = function () {
+            const dateInput = document.getElementById('activeDate');
+            dateInput.value = getTodayStr();
+            dateInput.addEventListener('change', () => {
+                updateTodayButton();
+                renderDailyView();
+            });
+
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved !== null) {
+                try {
+                    entries = JSON.parse(saved);
+                } catch (e) {
+                    entries = [];
+                }
+            } else {
+                entries = getSampleData();
+                saveData();
+            }
+
+            setEntryType('paid');
+            updateTodayButton();
+            renderAll();
+        };
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-2');
+            }, 2400);
+        }
+
+        // --- DATE NAVIGATION ---
+        function shiftDate(deltaDays) {
+            const dateInput = document.getElementById('activeDate');
+            const current = new Date((dateInput.value || getTodayStr()) + 'T00:00:00');
+            current.setDate(current.getDate() + deltaDays);
+            const offset = current.getTimezoneOffset() * 60000;
+            dateInput.value = new Date(current - offset).toISOString().split('T')[0];
+            updateTodayButton();
+            renderDailyView();
+        }
+
+        function goToToday() {
+            document.getElementById('activeDate').value = getTodayStr();
+            updateTodayButton();
+            renderDailyView();
+        }
+
+        function updateTodayButton() {
+            const active = document.getElementById('activeDate').value;
+            const btn = document.getElementById('btnToday');
+            if (active !== getTodayStr()) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        // --- TAB SWITCHING ---
+        function switchTab(tab) {
+            activeTab = tab;
+            const dailyView = document.getElementById('view-daily');
+            const remView = document.getElementById('view-reminders');
+            const tabDaily = document.getElementById('tab-daily');
+            const tabRem = document.getElementById('tab-reminders');
+
+            if (tab === 'daily') {
+                dailyView.classList.remove('hidden');
+                remView.classList.add('hidden');
+                tabDaily.className = 'flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white shadow-2xs';
+                tabRem.className = 'flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200/70 flex items-center justify-center gap-2';
+                renderDailyView();
+            } else {
+                dailyView.classList.add('hidden');
+                remView.classList.remove('hidden');
+                tabRem.className = 'flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white shadow-2xs flex items-center justify-center gap-2';
+                tabDaily.className = 'flex-1 sm:flex-none sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200/70';
+                renderReminders();
+            }
+        }
+
+        // --- QUICK ENTRY FORM ---
+        function setEntryType(type) {
+            currentType = type;
+            const btnPaid = document.getElementById('btnPaid');
+            const btnCredit = document.getElementById('btnCredit');
+            const partyInput = document.getElementById('inputParty');
+
+            if (type === 'paid') {
+                btnPaid.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-2xs transition';
+                btnCredit.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                partyInput.placeholder = 'Party or Note (Optional)';
+                partyInput.classList.remove('border-amber-400', 'bg-amber-50/40');
+            } else {
+                btnCredit.className = 'py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-2xs transition';
+                btnPaid.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                partyInput.placeholder = 'Customer / Company Name *';
+                partyInput.classList.add('border-amber-400', 'bg-amber-50/40');
+            }
+        }
+
+        function handleAddEntry(e) {
+            e.preventDefault();
+            const date = document.getElementById('activeDate').value || getTodayStr();
+            const ref = document.getElementById('inputRef').value.trim();
+            const amount = parseFloat(document.getElementById('inputAmount').value);
+            const party = document.getElementById('inputParty').value.trim();
+
+            if (!ref || isNaN(amount) || amount <= 0) return;
+
+            if (currentType === 'credit' && !party) {
+                showToast('Please enter a Customer or Company name for Credit');
+                document.getElementById('inputParty').focus();
+                return;
+            }
+
+            entries.push({
+                id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                date: date,
+                ref: ref,
+                amount: amount,
+                type: currentType,
+                party: party,
+                paidAmount: currentType === 'paid' ? amount : 0,
+                askedDates: []
+            });
+
+            saveData();
+            document.getElementById('inputRef').value = '';
+            document.getElementById('inputAmount').value = '';
+            document.getElementById('inputParty').value = '';
+            document.getElementById('inputRef').focus();
+
+            showToast(`Added #${ref} (${formatNum(amount)})`);
+            renderAll();
+        }
+
+        // --- RENDER ALL ---
+        function renderAll() {
+            renderPartySuggestions();
+            renderDailyView();
+            renderReminders();
+        }
+
+        function renderPartySuggestions() {
+            const defaults = ['LAL', 'Sajib Cr.', 'Tabby', 'Rahima', 'Step by Step', 'Dr.'];
+            const used = [...new Set(entries.map(e => e.party).filter(Boolean))];
+            const combined = [...new Set([...used, ...defaults])];
+
+            const datalist = document.getElementById('partyDatalist');
+            datalist.innerHTML = combined.map(p => `<option value="${p.replace(/"/g, '&quot;')}">`).join('');
+
+            const chips = document.getElementById('quickChips');
+            chips.innerHTML = combined.slice(0, 7).map(name => `
+                <button type="button" onclick="selectQuickParty('${name.replace(/'/g, "\\'")}')"
+                    class="shrink-0 px-2.5 py-1 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-lg text-[11px] font-semibold transition">
+                    ${name}
+                </button>
+            `).join('');
+        }
+
+        function selectQuickParty(name) {
+            const input = document.getElementById('inputParty');
+            input.value = name;
+            input.focus();
+        }
+
+        // --- DAILY REPORT VIEW ---
+        function setDailyFilter(filter) {
+            dailyFilter = filter;
+            ['all', 'paid', 'credit'].forEach(f => {
+                const btn = document.getElementById(`dfilter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+            renderDailyView();
+        }
+
+        function renderDailyView() {
+            const activeDate = document.getElementById('activeDate').value || getTodayStr();
+            const dayItems = entries.filter(e => e.date === activeDate);
+
+            let total = 0, paid = 0, credit = 0;
+            let paidCount = 0, creditCount = 0;
+
+            dayItems.forEach(item => {
+                total += item.amount;
+                if (item.type === 'paid') {
+                    paid += item.amount;
+                    paidCount++;
+                } else {
+                    const rem = Math.max(0, item.amount - (item.paidAmount || 0));
+                    credit += rem;
+                    paid += (item.paidAmount || 0);
+                    creditCount++;
+                }
+            });
+
+            document.getElementById('sumTotal').textContent = formatNum(total);
+            document.getElementById('sumPaid').textContent = formatNum(paid);
+            document.getElementById('sumCredit').textContent = formatNum(credit);
+
+            document.getElementById('count-all').textContent = dayItems.length;
+            document.getElementById('count-paid').textContent = paidCount;
+            document.getElementById('count-credit').textContent = creditCount;
+
+            const query = (document.getElementById('dailySearch').value || '').trim().toLowerCase();
+            let filtered = dayItems;
+
+            if (dailyFilter === 'paid') {
+                filtered = filtered.filter(i => i.type === 'paid');
+            } else if (dailyFilter === 'credit') {
+                filtered = filtered.filter(i => i.type === 'credit');
+            }
+
+            if (query) {
+                filtered = filtered.filter(i =>
+                    i.ref.toLowerCase().includes(query) ||
+                    (i.party && i.party.toLowerCase().includes(query))
+                );
+            }
+
+            const tbody = document.getElementById('ledgerBody');
+            const emptyMsg = document.getElementById('emptyDailyMsg');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map((item, idx) => {
+                const isCr = item.type === 'credit';
+                const rem = Math.max(0, item.amount - (item.paidAmount || 0));
+                return `
+                    <tr class="hover:bg-slate-50/90 transition group">
+                        <td class="py-3 px-4 text-xs font-semibold text-slate-400 tabular-nums">${idx + 1}</td>
+                        <td class="py-3 px-3 font-bold tabular-nums text-slate-900">${item.ref}</td>
+                        <td class="py-3 px-3 font-medium text-slate-700">${item.party || '<span class="text-slate-300">—</span>'}</td>
+                        <td class="py-3 px-3">
+                            <button onclick="quickToggleStatus('${item.id}')" title="Click to toggle Paid / Credit"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold transition ${
+                                    isCr
+                                    ? 'bg-amber-100/90 text-amber-800 hover:bg-amber-200/80'
+                                    : 'bg-emerald-100/90 text-emerald-800 hover:bg-emerald-200/80'
+                                }">
+                                <span class="w-1.5 h-1.5 rounded-full ${isCr ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+                                ${isCr ? 'Credit' : 'Paid'}
+                            </button>
+                        </td>
+                        <td class="py-3 px-3 text-right font-extrabold tabular-nums ${isCr ? 'text-amber-700' : 'text-slate-900'}">
+                            ${formatNum(item.amount)}
+                            ${isCr && item.paidAmount > 0 ? `<div class="text-[10px] font-semibold text-rose-600">Bal: ${formatNum(rem)}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <button onclick="openEditModal('${item.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100 transition">Edit</button>
+                            <button onclick="deleteEntry('${item.id}')" class="text-xs font-semibold text-rose-500 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function quickToggleStatus(id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+
+            if (item.type === 'paid') {
+                item.type = 'credit';
+                item.paidAmount = 0;
+                showToast(`#${item.ref} marked as Credit`);
+            } else {
+                item.type = 'paid';
+                item.paidAmount = item.amount;
+                showToast(`#${item.ref} marked as Paid ✓`);
+            }
+            saveData();
+            renderAll();
+        }
+
+        // --- CREDIT REMINDERS (FOLLOW-UP TRACKER) ---
+        function setReminderFilter(filter) {
+            reminderFilter = filter;
+            ['all', 'unasked', 'asked'].forEach(f => {
+                const btn = document.getElementById(`rfilter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+                } else {
+                    const color = f === 'unasked' ? 'text-rose-600 hover:bg-rose-50/50' : f === 'asked' ? 'text-emerald-700 hover:bg-emerald-50/50' : 'text-slate-700 hover:bg-slate-50';
+                    btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 ${color} transition`;
+                }
+            });
+            renderReminders();
+        }
+
+        function renderReminders() {
+            const today = getTodayStr();
+            const allPending = entries.filter(e => e.type === 'credit' && (e.amount - (e.paidAmount || 0)) > 0);
+            const unaskedToday = allPending.filter(e => !(e.askedDates || []).includes(today));
+
+            document.getElementById('unaskedBadge').textContent = unaskedToday.length;
+
+            const totalPending = allPending.reduce((sum, e) => sum + (e.amount - (e.paidAmount || 0)), 0);
+            document.getElementById('totalPendingCredit').textContent = formatNum(totalPending);
+            document.getElementById('pendingCountText').textContent = `${allPending.length} open ${allPending.length === 1 ? 'ticket' : 'tickets'}`;
+
+            let list = [...allPending];
+            if (reminderFilter === 'unasked') {
+                list = list.filter(e => !(e.askedDates || []).includes(today));
+            } else if (reminderFilter === 'asked') {
+                list = list.filter(e => (e.askedDates || []).includes(today));
+            }
+
+            const q = (document.getElementById('reminderSearch').value || '').trim().toLowerCase();
+            if (q) {
+                list = list.filter(e =>
+                    (e.party && e.party.toLowerCase().includes(q)) ||
+                    e.ref.toLowerCase().includes(q)
+                );
+            }
+
+            const sortBy = document.getElementById('reminderSort').value;
+            list.sort((a, b) => {
+                if (sortBy === 'newest') return b.date.localeCompare(a.date);
+                if (sortBy === 'party') return (a.party || '').localeCompare(b.party || '');
+                if (sortBy === 'amount') return (b.amount - (b.paidAmount || 0)) - (a.amount - (a.paidAmount || 0));
+                return a.date.localeCompare(b.date); // oldest default
+            });
+
+            const container = document.getElementById('reminderList');
+            const emptyMsg = document.getElementById('emptyReminderMsg');
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            container.innerHTML = list.map(item => {
+                const rem = item.amount - (item.paidAmount || 0);
+                const askedToday = (item.askedDates || []).includes(today);
+                const days = daysBetween(item.date, today);
+                const ageText = days === 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`;
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl border ${askedToday ? 'border-emerald-200/90' : 'border-slate-200/90'} shadow-[0_2px_8px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-3.5 transition">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-base text-slate-900">${item.party || 'Unnamed Party'}</span>
+                                    <span class="tabular-nums text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200/60">Ref #${item.ref}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                                    <span class="tabular-nums font-medium">${formatDateDisplay(item.date)}</span>
+                                    <span>•</span>
+                                    <span class="font-semibold ${days >= 2 ? 'text-rose-600' : 'text-slate-600'}">${ageText}</span>
+                                </div>
+                            </div>
+
+                            <div class="text-right shrink-0">
+                                <div class="text-lg font-extrabold text-rose-600 tabular-nums">${formatNum(rem)}</div>
+                                ${item.paidAmount > 0 ? `<div class="text-[11px] font-medium text-slate-400 tabular-nums">of ${formatNum(item.amount)}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-2.5 border-t border-slate-100">
+                            <button onclick="toggleAskedToday('${item.id}')"
+                                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                                    askedToday
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200'
+                                }">
+                                ${askedToday ? '✓ Asked Today' : 'Mark Asked Today'}
+                            </button>
+
+                            <button onclick="sendWhatsApp('${item.id}')" title="Send WhatsApp Reminder"
+                                class="py-2 px-3 bg-slate-50 hover:bg-green-50 text-slate-700 hover:text-green-700 border border-slate-200 hover:border-green-200 rounded-xl text-xs font-bold transition">
+                                WhatsApp
+                            </button>
+
+                            <button onclick="openSettleModal('${item.id}')"
+                                class="py-2 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+                                Settle
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleAskedToday(id) {
+            const today = getTodayStr();
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            if (!item.askedDates) item.askedDates = [];
+
+            const idx = item.askedDates.indexOf(today);
+            if (idx === -1) {
+                item.askedDates.push(today);
+                showToast('Marked as asked today ✓');
+            } else {
+                item.askedDates.splice(idx, 1);
+                showToast('Unmarked follow-up status');
+            }
+            saveData();
+            renderAll();
+        }
+
+        function sendWhatsApp(id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            const rem = item.amount - (item.paidAmount || 0);
+            const msg = `Hello ${item.party || ''},\nFriendly payment reminder:\n• Ref No: ${item.ref}\n• Date: ${formatDateDisplay(item.date)}\n• Pending Amount: ${formatNum(rem)}\nKindly arrange the payment at your earliest convenience. Thank you!`;
+
+            const today = getTodayStr();
+            if (!item.askedDates) item.askedDates = [];
+            if (!item.askedDates.includes(today)) {
+                item.askedDates.push(today);
+                saveData();
+                renderAll();
+            }
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // --- PRINT HANDLER (A4 REPORT) ---
+        function handleHeaderPrint() {
+            if (activeTab === 'reminders') {
+                printCreditReport();
+            } else {
+                printDailyReport();
+            }
+        }
+
+        function printDailyReport() {
+            const activeDate = document.getElementById('activeDate').value || getTodayStr();
+            const dayItems = entries.filter(e => e.date === activeDate);
+
+            let total = 0, paid = 0, credit = 0;
+            dayItems.forEach(item => {
+                total += item.amount;
+                if (item.type === 'paid') {
+                    paid += item.amount;
+                } else {
+                    const rem = Math.max(0, item.amount - (item.paidAmount || 0));
+                    credit += rem;
+                    paid += (item.paidAmount || 0);
+                }
+            });
+
+            const rowsHtml = dayItems.length > 0
+                ? dayItems.map((item, idx) => `
+                    <tr>
+                        <td class="tabular-nums" style="text-align:center;">${idx + 1}</td>
+                        <td class="tabular-nums" style="font-weight:700;">${item.ref}</td>
+                        <td>${item.party || '—'}</td>
+                        <td style="font-weight:600;">${item.type === 'credit' ? 'Credit' : 'Paid'}</td>
+                        <td class="tabular-nums" style="text-align:right; font-weight:700;">${formatNum(item.amount)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" style="text-align:center; padding: 18px; color: #64748b;">No entries recorded for ${formatDateDisplay(activeDate)}</td></tr>`;
+
+            const printSection = document.getElementById('printSection');
+            printSection.innerHTML = `
+                <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div>
+                        <h2 style="font-size: 18pt; font-weight: 800; margin: 0; letter-spacing: -0.02em;">DAILY SALES REPORT</h2>
+                        <div style="font-size: 9.5pt; color: #475569; margin-top: 2px;">Daily Ticket & Credit Summary</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 12pt; font-weight: 700;" class="tabular-nums">Date: ${formatDateDisplay(activeDate)}</div>
+                        <div style="font-size: 9pt; color: #475569;">Total Tickets: ${dayItems.length}</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-bottom: 14px;">
+                    <div style="flex: 1; border: 1px solid #1e293b; padding: 8px 12px; border-radius: 4px;">
+                        <div style="font-size: 8.5pt; font-weight: 700; color: #475569; text-transform: uppercase;">Total Sales</div>
+                        <div style="font-size: 14pt; font-weight: 800; margin-top: 2px;" class="tabular-nums">${formatNum(total)}</div>
+                    </div>
+                    <div style="flex: 1; border: 1px solid #1e293b; padding: 8px 12px; border-radius: 4px;">
+                        <div style="font-size: 8.5pt; font-weight: 700; color: #475569; text-transform: uppercase;">Paid / Collected</div>
+                        <div style="font-size: 14pt; font-weight: 800; margin-top: 2px;" class="tabular-nums">${formatNum(paid)}</div>
+                    </div>
+                    <div style="flex: 1; border: 1px solid #1e293b; padding: 8px 12px; border-radius: 4px;">
+                        <div style="font-size: 8.5pt; font-weight: 700; color: #475569; text-transform: uppercase;">Pending Credit</div>
+                        <div style="font-size: 14pt; font-weight: 800; margin-top: 2px;" class="tabular-nums">${formatNum(credit)}</div>
+                    </div>
+                </div>
+
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px; text-align:center;">#</th>
+                            <th style="width: 100px;">Ref No.</th>
+                            <th>Party / Company / Note</th>
+                            <th style="width: 90px;">Status</th>
+                            <th style="width: 120px; text-align:right;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" style="text-align:right; font-weight:700;">GRAND TOTAL</td>
+                            <td class="tabular-nums" style="text-align:right; font-weight:800;">${formatNum(total)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <div style="margin-top: 24px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 10px 12px; min-height: 48px;">
+                    <div style="font-size: 8.5pt; font-weight: 700; color: #64748b; text-transform: uppercase;">Remarks / Notes:</div>
+                </div>
+
+                <div style="margin-top: 32px; display: flex; justify-content: space-between; font-size: 10pt; color: #334155;">
+                    <div>Prepared By: _______________________</div>
+                    <div>Authorized Signature: _______________________</div>
+                </div>
+            `;
+
+            window.print();
+        }
+
+        function printCreditReport() {
+            const pending = entries.filter(e => e.type === 'credit' && (e.amount - (e.paidAmount || 0)) > 0);
+            pending.sort((a, b) => a.date.localeCompare(b.date));
+            const totalPending = pending.reduce((sum, e) => sum + (e.amount - (e.paidAmount || 0)), 0);
+
+            const rowsHtml = pending.length > 0
+                ? pending.map((item, idx) => {
+                    const rem = item.amount - (item.paidAmount || 0);
+                    return `
+                        <tr>
+                            <td class="tabular-nums" style="text-align:center;">${idx + 1}</td>
+                            <td class="tabular-nums">${formatDateDisplay(item.date)}</td>
+                            <td class="tabular-nums" style="font-weight:700;">${item.ref}</td>
+                            <td style="font-weight:600;">${item.party || '—'}</td>
+                            <td class="tabular-nums" style="text-align:right; font-weight:700;">${formatNum(rem)}</td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="5" style="text-align:center; padding: 18px; color: #64748b;">No pending credits</td></tr>`;
+
+            const printSection = document.getElementById('printSection');
+            printSection.innerHTML = `
+                <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end;">
+                    <div>
+                        <h2 style="font-size: 18pt; font-weight: 800; margin: 0;">PENDING CREDIT STATEMENT</h2>
+                        <div style="font-size: 9.5pt; color: #475569; margin-top: 2px;">Outstanding Customer & Company Balances</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 10.5pt; font-weight: 600;" class="tabular-nums">Printed: ${formatDateDisplay(getTodayStr())}</div>
+                        <div style="font-size: 13pt; font-weight: 800;" class="tabular-nums">Total Due: ${formatNum(totalPending)}</div>
+                    </div>
+                </div>
+
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px; text-align:center;">#</th>
+                            <th style="width: 110px;">Date</th>
+                            <th style="width: 90px;">Ref No.</th>
+                            <th>Party / Company</th>
+                            <th style="width: 130px; text-align:right;">Balance Due</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" style="text-align:right; font-weight:700;">TOTAL OUTSTANDING</td>
+                            <td class="tabular-nums" style="text-align:right; font-weight:800;">${formatNum(totalPending)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+
+            window.print();
+        }
+
+        // --- COPY WHATSAPP SUMMARY ---
+        function copySummary() {
+            if (activeTab === 'reminders') {
+                const pending = entries.filter(e => e.type === 'credit' && (e.amount - (e.paidAmount || 0)) > 0);
+                if (pending.length === 0) {
+                    showToast('No pending credits to copy');
+                    return;
+                }
+                let total = 0;
+                const lines = [`*PENDING CREDITS (${formatDateDisplay(getTodayStr())})*`, `------------------------`];
+                pending.forEach(item => {
+                    const rem = item.amount - (item.paidAmount || 0);
+                    total += rem;
+                    lines.push(`${item.ref} - ${formatNum(rem)} - ${item.party || 'Unnamed'} (${formatDateDisplay(item.date)})`);
+                });
+                lines.push(`------------------------`);
+                lines.push(`*Total Due: ${formatNum(total)}*`);
+                copyToClipboard(lines.join('\n'));
+                showToast('Pending credits summary copied!');
+                return;
+            }
+
+            const activeDate = document.getElementById('activeDate').value || getTodayStr();
+            const dayItems = entries.filter(e => e.date === activeDate);
+            if (dayItems.length === 0) {
+                showToast('No entries to copy for this date');
+                return;
+            }
+
+            let total = 0, credit = 0;
+            const lines = [`*DAILY REPORT: ${formatDateDisplay(activeDate)}*`, `------------------------`];
+            dayItems.forEach(item => {
+                total += item.amount;
+                if (item.type === 'credit') credit += Math.max(0, item.amount - (item.paidAmount || 0));
+                const p = item.party ? ` - ${item.party}` : '';
+                const cr = item.type === 'credit' ? ' [Cr]' : '';
+                lines.push(`${item.ref} - ${formatNum(item.amount)}${p}${cr}`);
+            });
+            lines.push(`------------------------`);
+            lines.push(`Total: ${formatNum(total)} | Paid: ${formatNum(total - credit)} | Credit: ${formatNum(credit)}`);
+
+            copyToClipboard(lines.join('\n'));
+            showToast('Daily summary copied to clipboard!');
+        }
+
+        function copyToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        // --- EDIT / SETTLE / DELETE ---
+        function openEditModal(id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            editingId = id;
+            document.getElementById('editRef').value = item.ref;
+            document.getElementById('editAmount').value = item.amount;
+            document.getElementById('editType').value = item.type;
+            document.getElementById('editParty').value = item.party || '';
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            editingId = null;
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        function saveEditedEntry() {
+            const item = entries.find(e => e.id === editingId);
+            if (!item) return;
+            const ref = document.getElementById('editRef').value.trim();
+            const amount = parseFloat(document.getElementById('editAmount').value);
+            const type = document.getElementById('editType').value;
+            const party = document.getElementById('editParty').value.trim();
+
+            if (!ref || isNaN(amount) || amount <= 0) return;
+
+            item.ref = ref;
+            item.amount = amount;
+            item.type = type;
+            item.party = party;
+            if (type === 'paid') {
+                item.paidAmount = amount;
+            } else if (item.paidAmount >= amount) {
+                item.paidAmount = 0;
+            }
+
+            saveData();
+            closeEditModal();
+            renderAll();
+            showToast('Entry updated');
+        }
+
+        function openSettleModal(id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            settlingId = id;
+            const rem = item.amount - (item.paidAmount || 0);
+            document.getElementById('settleInfo').textContent = `${item.party || 'Unnamed'} • Ref #${item.ref} • Balance Due: ${formatNum(rem)}`;
+            document.getElementById('settleAmount').value = rem;
+            document.getElementById('settleModal').classList.remove('hidden');
+        }
+
+        function closeSettleModal() {
+            settlingId = null;
+            document.getElementById('settleModal').classList.add('hidden');
+        }
+
+        function confirmSettle() {
+            const item = entries.find(e => e.id === settlingId);
+            if (!item) return;
+            const val = parseFloat(document.getElementById('settleAmount').value);
+            if (isNaN(val) || val <= 0) return;
+
+            item.paidAmount = (item.paidAmount || 0) + val;
+            if (item.paidAmount >= item.amount) {
+                item.paidAmount = item.amount;
+                item.type = 'paid';
+                showToast(`#${item.ref} settled in full ✓`);
+            } else {
+                showToast(`Received ${formatNum(val)}. Balance: ${formatNum(item.amount - item.paidAmount)}`);
+            }
+
+            saveData();
+            closeSettleModal();
+            renderAll();
+        }
+
+        function deleteEntry(id) {
+            entries = entries.filter(e => e.id !== id);
+            saveData();
+            renderAll();
+            showToast('Entry deleted');
+        }
+
+        // --- OPTIONS / BACKUP ---
+        function openSettingsModal() {
+            clearConfirmStep = false;
+            const btn = document.getElementById('btnClearConfirm');
+            btn.textContent = 'Clear All / Sample Data';
+            btn.className = 'w-full py-2.5 px-3.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl text-left transition';
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function downloadBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(entries, null, 2));
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = `Daily_Ledger_Backup_${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            closeSettingsModal();
+            showToast('Backup file downloaded');
+        }
+
+        function restoreBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed)) {
+                        entries = parsed;
+                        saveData();
+                        renderAll();
+                        closeSettingsModal();
+                        showToast('Backup restored successfully ✓');
+                    }
+                } catch (err) {
+                    showToast('Invalid backup file');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function handleClearDataClick() {
+            const btn = document.getElementById('btnClearConfirm');
+            if (!clearConfirmStep) {
+                clearConfirmStep = true;
+                btn.textContent = 'Click again to confirm clearing all data';
+                btn.className = 'w-full py-2.5 px-3.5 bg-rose-600 text-white text-xs font-bold rounded-xl text-left transition';
+                return;
+            }
+            entries = [];
+            saveData();
+            renderAll();
+            closeSettingsModal();
+            showToast('All data cleared');
+        }
+    </script>
+</body>
+</html>
